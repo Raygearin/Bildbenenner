@@ -105,7 +105,8 @@
   }
   function filename(file) {
     const ext = file.name.includes('.') ? file.name.split('.').pop().toLowerCase() : 'jpg';
-    return 'Raum-' + safeName(room.value) + '_' + date.value + '.' + ext;
+    const buildingName = building.value === 'Neubau' ? 'Neubau-' + newBuilding.value : building.value;
+    return safeName(buildingName) + '_Raum-' + safeName(room.value) + '_' + date.value + '.' + ext;
   }
   function refresh() {
     preview.innerHTML = '';

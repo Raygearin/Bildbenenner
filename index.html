@@ -19,57 +19,60 @@
     button:disabled{opacity:.45}#status{margin-top:14px;color:#46515c;font-size:.95rem}
     ul{padding:0;list-style:none;margin:14px 0 0}
     li{padding:10px 0;border-bottom:1px solid #edf0f2;font-size:.9rem;overflow-wrap:anywhere}
-    .hint{font-size:.82rem;color:#68727d;margin-top:14px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-    .hidden{display:none}
+    .hint{font-size:.82rem;color:#68727d;margin-top:14px}.hidden{display:none}
+    .step{padding-top:2px}
   </style>
 </head>
 <body>
 <main>
   <h1>Bildbenenner</h1>
-  <p>Fotos auswählen und automatisch mit Raum und Datum benennen.</p>
+  <p>Gebäude und Geschoss auswählen, Raumnummer eingeben und Fotos passend benennen.</p>
 
-  <label for="building">Gebäude</label>
-  <select id="building">
-    <option value="">Gebäude auswählen</option>
-    <option value="Altbau">Altbau</option>
-    <option value="ZEP">ZEP</option>
-    <option value="Neubau">Neubau</option>
-  </select>
+  <div class="step">
+    <label for="building">1. Gebäude auswählen</label>
+    <select id="building">
+      <option value="">Bitte Gebäude auswählen</option>
+      <option value="Altbau">Altbau</option>
+      <option value="ZEP">ZEP</option>
+      <option value="Neubau">Neubau</option>
+    </select>
+  </div>
 
-  <div id="newBuildingWrap" class="hidden">
-    <label for="newBuilding">Neubau</label>
+  <div id="newBuildingWrap" class="step hidden">
+    <label for="newBuilding">2. Gebäudeteil auswählen</label>
     <select id="newBuilding">
-      <option value="">Bau auswählen</option>
+      <option value="">Bitte Bau auswählen</option>
       <option value="A">A-Bau</option>
       <option value="B">B-Bau</option>
       <option value="C">C-Bau</option>
     </select>
   </div>
 
-  <div class="grid">
-    <div>
-      <label for="floor">Geschoss</label>
-      <select id="floor">
-        <option value="">Geschoss auswählen</option>
-        <option value="UG">UG</option>
-        <option value="EG">EG</option>
-        <option value="1.OG">1. OG</option>
-        <option value="2.OG">2. OG</option>
-        <option value="3.OG">3. OG</option>
-        <option value="4.OG">4. OG</option>
-        <option value="5.OG">5. OG</option>
-      </select>
-    </div>
-    <div>
-      <label for="room">Raumnummer</label>
-      <input id="room" type="text" placeholder="z. B. 305" autocomplete="off">
-    </div>
+  <div id="floorWrap" class="step hidden">
+    <label for="floor">Geschoss auswählen</label>
+    <select id="floor">
+      <option value="">Bitte Geschoss auswählen</option>
+      <option value="UG">UG</option>
+      <option value="EG">EG</option>
+      <option value="1.OG">1. OG</option>
+      <option value="2.OG">2. OG</option>
+      <option value="3.OG">3. OG</option>
+      <option value="4.OG">4. OG</option>
+      <option value="5.OG">5. OG</option>
+    </select>
   </div>
 
-  <label for="date">Datum</label>
-  <input id="date" type="date">
+  <div id="roomWrap" class="step hidden">
+    <label for="room">Raumnummer</label>
+    <input id="room" type="text" placeholder="z. B. 305" autocomplete="off">
+  </div>
 
-  <section class="drop">
+  <div id="dateWrap" class="step hidden">
+    <label for="date">Datum</label>
+    <input id="date" type="date">
+  </div>
+
+  <section id="uploadWrap" class="drop hidden">
     <strong>Fotos auswählen</strong>
     <small>Du kannst ein oder mehrere Bilder hinzufügen.</small>
     <input id="files" type="file" accept="image/*" multiple>
@@ -78,15 +81,19 @@
   <ul id="preview" aria-live="polite"></ul>
   <button id="save" disabled>Umbenannte Bilder speichern</button>
   <div id="status" role="status"></div>
-  <div class="hint">Der Dateiname enthält nur Raumnummer und Datum. Gebäude und Geschoss helfen bei der Auswahl. Die Bilder werden direkt auf deinem Gerät verarbeitet und nicht auf einen Server hochgeladen.</div>
+  <div class="hint">Der Dateiname enthält Gebäude, Raumnummer und Datum. Das Geschoss dient zur Auswahl und wird nicht in den Dateinamen übernommen. Die Bilder werden direkt auf deinem Gerät verarbeitet und nicht auf einen Server hochgeladen.</div>
 </main>
 <script>
   const building = document.getElementById('building');
   const newBuilding = document.getElementById('newBuilding');
   const newBuildingWrap = document.getElementById('newBuildingWrap');
   const floor = document.getElementById('floor');
+  const floorWrap = document.getElementById('floorWrap');
   const room = document.getElementById('room');
+  const roomWrap = document.getElementById('roomWrap');
   const date = document.getElementById('date');
+  const dateWrap = document.getElementById('dateWrap');
+  const uploadWrap = document.getElementById('uploadWrap');
   const files = document.getElementById('files');
   const preview = document.getElementById('preview');
   const save = document.getElementById('save');
@@ -95,10 +102,19 @@
   const today = new Date();
   date.value = [today.getFullYear(),String(today.getMonth()+1).padStart(2,'0'),String(today.getDate()).padStart(2,'0')].join('-');
 
-  building.addEventListener('change', () => {
-    newBuildingWrap.classList.toggle('hidden', building.value !== 'Neubau');
+  function updateSteps() {
+    const hasBuilding = !!building.value;
+    const needsSubBuilding = building.value === 'Neubau';
+    newBuildingWrap.classList.toggle('hidden', !needsSubBuilding);
+    const hasSubBuilding = !needsSubBuilding || !!newBuilding.value;
+    floorWrap.classList.toggle('hidden', !hasBuilding || !hasSubBuilding);
+    const hasFloor = !!floor.value;
+    roomWrap.classList.toggle('hidden', !hasBuilding || !hasSubBuilding || !hasFloor);
+    const hasRoom = !!room.value.trim();
+    dateWrap.classList.toggle('hidden', !hasBuilding || !hasSubBuilding || !hasFloor || !hasRoom);
+    uploadWrap.classList.toggle('hidden', !hasBuilding || !hasSubBuilding || !hasFloor || !hasRoom || !date.value);
     refresh();
-  });
+  }
 
   function safeName(value) {
     return value.trim().replace(/\\/g,'-').replace(/\//g,'-').replace(/\s+/g,'-').replace(/[^a-zA-Z0-9äöüÄÖÜß._-]/g,'').replace(/-+/g,'-');
@@ -112,14 +128,34 @@
     preview.innerHTML = '';
     [...files.files].forEach(file => {
       const li = document.createElement('li');
-      li.textContent = file.name + '  →  ' + (room.value.trim() && date.value ? filename(file) : 'Raumnummer und Datum eingeben');
+      li.textContent = file.name + '  →  ' + filename(file);
       preview.appendChild(li);
     });
-    const buildingReady = building.value && (building.value !== 'Neubau' || newBuilding.value);
+    const buildingReady = !!building.value && (building.value !== 'Neubau' || !!newBuilding.value);
     save.disabled = !files.files.length || !buildingReady || !floor.value || !room.value.trim() || !date.value;
   }
-  [building,newBuilding,floor,room,date,files].forEach(el => el.addEventListener('change', refresh));
-  room.addEventListener('input', refresh);
+
+  building.addEventListener('change', () => {
+    newBuilding.value = '';
+    floor.value = '';
+    room.value = '';
+    files.value = '';
+    updateSteps();
+  });
+  newBuilding.addEventListener('change', () => {
+    floor.value = '';
+    room.value = '';
+    files.value = '';
+    updateSteps();
+  });
+  floor.addEventListener('change', () => {
+    room.value = '';
+    files.value = '';
+    updateSteps();
+  });
+  room.addEventListener('input', updateSteps);
+  date.addEventListener('change', updateSteps);
+  files.addEventListener('change', refresh);
 
   save.addEventListener('click', async () => {
     const selected = [...files.files];
@@ -140,6 +176,7 @@
     status.textContent = selected.length + ' Bild(er) wurden zum Speichern bereitgestellt.';
     save.disabled = false;
   });
+  updateSteps();
 </script>
 </body>
 </html>
